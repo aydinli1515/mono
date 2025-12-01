@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="az">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MONO ÇAY EVi — sürətli rənglər</title>
+  <style>
+    :root{--bg:#000;}
+    html,body{height:100%;margin:0;font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;display:flex;align-items:center;justify-content:center;background:var(--bg);transition:background 0.15s linear;}
+    .wrap{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:28px;box-sizing:border-box;text-align:center}
+    .top-title{font-weight:800;letter-spacing:4px;font-size:20px;color:#fff;margin:0;padding:6px 12px;border-radius:8px;background:rgba(0,0,0,0.18)}
+    .center{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+    .headline{font-size:clamp(26px, 9vw, 48px);font-weight:900;text-transform:uppercase;line-height:1.05}
+    .headline .char{display:inline-block;padding:2px 1px;transition:color 0.08s linear, transform 0.12s ease;}
+    /* small helper for playful bounce */
+    .headline .char.bounce{transform:translateY(-6px)}
+    /* footer tiny hint */
+    .hint{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:rgba(255,255,255,0.6);font-size:12px}
+    @media (prefers-reduced-motion: reduce){
+      :root{--reduce:1}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-title">MONO ÇAY EVİ</div>
+    <div class="center">
+      <div class="headline" id="headline">ELŞƏN MİRİ VƏFAYA VURULUB DEYİR Kİ ÖLÜRƏM ONUN DƏRDİNNƏN)😆</div>
+    </div>
+  </div>
+  <div class="hint">Ekran rəngləri və hərflər sürətlə dəyişir. (Mobil üçün vibrasiya aktivləşdirildi)</div>
+
+  <script>
+    // Split the headline into span.chars so we can recolor each quickly
+    (function(){
+      const el = document.getElementById('headline');
+      const text = el.textContent.trim();
+      el.textContent = '';
+      for(let ch of text){
+        const span = document.createElement('span');
+        span.className = 'char';
+        span.textContent = ch;
+        el.appendChild(span);
+      }
+
+      const chars = Array.from(el.querySelectorAll('.char'));
+
+      // random color generator (vivid)
+      function randColor(){
+        // pick H,S,L with high saturation
+        const h = Math.floor(Math.random()*360);
+        const s = 70 + Math.floor(Math.random()*30);
+        const l = 45 + Math.floor(Math.random()*15);
+        return `hsl(${h} ${s}% ${l}%)`;
+      }
+
+      // change letter colors frequently
+      let letterInterval = null;
+      function startLetterLoop(){
+        if(letterInterval) return;
+        letterInterval = setInterval(()=>{
+          // pick some random letters to change
+          const count = Math.max(1, Math.floor(chars.length * 0.08));
+          for(let i=0;i<count;i++){
+            const idx = Math.floor(Math.random()*chars.length);
+            const c = chars[idx];
+            c.style.color = randColor();
+            // small playful bounce occasionally
+            if(Math.random() < 0.12){
+              c.classList.add('bounce');
+              setTimeout(()=>c.classList.remove('bounce'), 140);
+            }
+          }
+        }, 90); // every 90ms
+      }
+
+      // change background color rapidly
+      let bgInterval = null;
+      function startBgLoop(){
+        if(bgInterval) return;
+        bgInterval = setInterval(()=>{
+          document.documentElement.style.setProperty('--bg', randColor());
+        }, 120); // every 120ms
+      }
+
+      // Start loops (respect reduced-motion if user prefers)
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if(!reduce){
+        startLetterLoop();
+        startBgLoop();
+      }
+
+      // Try to vibrate immediately; many browsers require user gesture — so also bind on first touch
+      function doVibrate(){
+        try{
+          if(navigator.vibrate){
+            navigator.vibrate([180,80,160]);
+          }
+        }catch(e){/* ignore */}
+      }
+
+      // Attempt right away
+      doVibrate();
+
+      // Also vibrate on the first user gesture if the immediate call failed
+      function onFirstTouch(){
+        doVibrate();
+        window.removeEventListener('touchstart', onFirstTouch);
+        window.removeEventListener('click', onFirstTouch);
+      }
+      window.addEventListener('touchstart', onFirstTouch, {passive:true});
+      window.addEventListener('click', onFirstTouch, {passive:true});
+
+      // Small safety: stop loops when page hidden to save battery
+      document.addEventListener('visibilitychange', ()=>{
+        if(document.hidden){
+          clearInterval(letterInterval); letterInterval = null;
+          clearInterval(bgInterval); bgInterval = null;
+        }else{
+          if(!reduce){ startLetterLoop(); startBgLoop(); }
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
